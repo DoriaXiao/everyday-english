@@ -157,8 +157,9 @@ nav a.done span::after { content: " ✓"; color: var(--gum) }
 .mylist { background: var(--paper); border-color: var(--line) } .mylist .item a { font-size: 14px; color: var(--gum) }
 .mybtn { margin-top: 8px; border: 1px solid var(--gum); border-radius: 999px; padding: 6px 14px; background: #fff; color: var(--gum); font: inherit; font-size: 14px; cursor: pointer }
 .lastfix .lf { display: grid; gap: 10px } .lastfix .was { font-size: 15px; color: var(--muted); white-space: pre-wrap; overflow-wrap: anywhere }
+.lastfix .own { display: grid; gap: 6px; border-top: 1px dashed var(--line); padding-top: 10px }
 .lastfix .better { font-family: var(--f-display); font-size: 19px; background: #e3f0ea; border-radius: 10px; padding: 10px 12px; white-space: pre-wrap; overflow-wrap: anywhere }
-.lastfix details { font-size: 14px } .lastfix details div { white-space: pre-wrap; overflow-wrap: anywhere; background: var(--paper); border-radius: 10px; padding: 8px 12px; margin-top: 6px }
+.lastfix .lf > details { font-size: 14px } .lastfix .lf > details div { white-space: pre-wrap; overflow-wrap: anywhere; background: var(--paper); border-radius: 10px; padding: 8px 12px; margin-top: 6px }
 .inbox .gotit { justify-self: start; border: 0; border-radius: 999px; padding: 10px 18px; background: var(--wattle); color: #1d2a26; font: inherit; font-weight: 700; cursor: pointer }
 .answer.fresh { border: 2px solid var(--wattle) }
 .recap { margin: 0; padding-left: 20px; display: grid; gap: 6px }
@@ -2478,13 +2479,15 @@ button:focus-visible, a:focus-visible, summary:focus-visible, textarea:focus-vis
       } else {
         body = '<p class="hint">这是第 ' + r.day + ' 课你写的，再看一遍批改。</p><div><b>你写的：</b><div class="was">' + esc(r.text) + '</div></div>';
       }
-      sec.querySelector('.lf').innerHTML = body + '<details' + (imp ? '' : ' open') + '><summary>看完整批改</summary><div>' + esc(r.reply) + '</div></details>';
+      var own = (r.drill || []).length ? '<div class="own"><b>说说你自己的句子</b><p class="hint">这' + (r.drill.length > 1 ? '几' : '') + '句是从你写的里挑出来、改好的。看中文先自己说，再点「看答案」对一下，跟着喇叭读两遍。过几课还会再练。</p>' +
+        '<ol class="drill">' + r.drill.map(function (d) { return ownLi(d, false); }).join('') + '</ol></div>' : '';
+      sec.querySelector('.lf').innerHTML = body + own + '<details' + (imp ? '' : ' open') + '><summary>看完整批改</summary><div>' + esc(r.reply) + '</div></details>';
       sec.hidden = false;
     });
   }
   function renderMine(rows) {
     store('mine-cache', rows);
-    renderMyList(rows); renderLastFix(rows);
+    renderMyList(rows); renderLastFix(rows); renderOwnReview(rows);
     renderInbox(rows);
     var seenIds = store('seen-replies') || [];
     document.querySelectorAll('.mine').forEach(function (box) {
@@ -2495,10 +2498,45 @@ button:focus-visible, a:focus-visible, summary:focus-visible, textarea:focus-vis
       }).join('');
     });
   }
+  // 你自己的句子 (2026-12-03): a reply can carry 1-2 practice sentences picked from the improved version (drill:
+  // [{en, zh, a}], a = a recording in her private folder). Their recordings need a signed link to play; if one has
+  // expired (cached rows) or fails, the player falls back to the device voice.
+  function signDrills(rows, t) {
+    var paths = [];
+    (rows || []).forEach(function (r) { (r.drill || []).forEach(function (d) { if (d.a && paths.indexOf(d.a) < 0) paths.push(d.a); }); });
+    if (!paths.length) return rows;
+    return api('/storage/v1/object/sign/recordings', { method: 'POST', token: t, body: { expiresIn: 604800, paths: paths } }).then(function (out) {
+      var url = {};
+      (out || []).forEach(function (o) { if (o && o.signedURL && !o.error) url[o.path] = SB + '/storage/v1' + o.signedURL; });
+      rows.forEach(function (r) { (r.drill || []).forEach(function (d) { d.src = url[d.a] || ''; }); });
+      return rows;
+    }).catch(function () { return rows; });
+  }
+  function ownLi(d, mark) {
+    return '<li data-own="1"' + (mark ? ' data-own-rv="1"' : '') + '><div class="zh-q">' + (mark ? '<span class="again">你自己的句子：</span>' : '') + esc(d.zh) + '</div><details><summary>看答案</summary><div class="ans">' + esc(d.en) +
+      ' <button class="say" type="button" data-say="' + esc(d.en).replace(/"/g, '&quot;') + '" data-src="' + esc(d.src || '') + '" aria-label="朗读">' + document.querySelector('.say').innerHTML + '</button></div></details></li>';
+  }
+  // after their first round in 上次的批改, the practice sentences come back in the rolling review 2, 4 and 8 lessons
+  // after the lesson they were written in (on a review day, at the top of its 看中文，说英文)
+  var OWN_GAPS = [2, 4, 8];
+  function renderOwnReview(rows) {
+    var w = (rows || []).filter(function (r) { return r.reply && r.drill && r.drill.length; });
+    document.querySelectorAll('.lesson').forEach(function (l) {
+      l.querySelectorAll('li[data-own-rv]').forEach(function (li) { li.remove(); });
+      var day = Number(l.id.slice(4)), items = [];
+      w.forEach(function (r) { if (OWN_GAPS.indexOf(day - r.day) >= 0) r.drill.forEach(function (d) { if (!items.some(function (x) { return x.en === d.en; })) items.push(d); }); });
+      if (!items.length) return;
+      var html = items.map(function (d) { return ownLi(d, true); }).join(''), box = l.querySelector('.review');
+      if (box) { box.hidden = false; box.querySelector('ol').insertAdjacentHTML('afterbegin', html); return; }
+      var sayStep = Array.prototype.filter.call(l.querySelectorAll('.step'), function (x) { return x.getAttribute('data-title') === '看中文，说英文'; })[0];
+      if (sayStep) sayStep.querySelector('ol').insertAdjacentHTML('afterbegin', html);
+    });
+  }
   function loadMine() {
     return token(false).then(function (t) {
       if (!t) return;
-      return retry(function () { return api('/rest/v1/submissions?select=id,day,text,kind,created_at,reply&order=created_at.asc', { token: t }); }).then(renderMine);
+      return retry(function () { return api('/rest/v1/submissions?select=id,day,text,kind,created_at,reply,drill&order=created_at.asc', { token: t }); })
+        .then(function (rows) { return signDrills(rows, t); }).then(renderMine);
     }).catch(function () {});
   }
   // LINT-START  提交前检查 (2026-11-26): fixed rules for the slips she keeps making (no space after a full stop, lowercase
@@ -2646,7 +2684,7 @@ button:focus-visible, a:focus-visible, summary:focus-visible, textarea:focus-vis
   // 没说出来: the sentence comes back once at the end of the same list, is kept on the phone (store 'miss') so it opens
   // tomorrow's review, and one row goes to the misses table so the teacher can see what keeps being missed.
   // 说出来了 on a sentence brought back from an earlier day takes it off the list.
-  function ratable(li) { var sec = li.closest('.step'); return sec && (sec.classList.contains('review') || sec.getAttribute('data-title') === '看中文，说英文') && li.querySelector('details .ans'); }
+  function ratable(li) { var sec = li.closest('.step'); return sec && (sec.classList.contains('review') || sec.getAttribute('data-title') === '看中文，说英文' || (sec.classList.contains('lastfix') && li.closest('.own'))) && li.querySelector('details .ans'); }
   document.addEventListener('toggle', function (ev) {
     var d = ev.target; if (!d.open || !d.matches || !d.matches('.drill li > details')) return;
     var li = d.parentNode; if (!ratable(li) || li.querySelector('.rate, .rated')) return;
@@ -2743,7 +2781,7 @@ button:focus-visible, a:focus-visible, summary:focus-visible, textarea:focus-vis
     show(false);
     mode(!store('showall'));
   }
-  renderLastFix(store('mine-cache') || []); renderMyList(store('mine-cache') || []);  // before the steps are counted; fresh data fills them again after loading
+  renderLastFix(store('mine-cache') || []); renderMyList(store('mine-cache') || []); renderOwnReview(store('mine-cache') || []);  // before the steps are counted; fresh data fills them again after loading
   unlocked.forEach(stepper);
 })();
 </script>
