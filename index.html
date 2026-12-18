@@ -3089,6 +3089,7 @@ button:focus-visible, a:focus-visible, summary:focus-visible, textarea:focus-vis
   function renderMine(rows) {
     store('mine-cache', rows);
     renderMyList(rows); renderLastFix(rows); renderOwnReview(rows);
+    if (typeof replayWork === 'function') document.querySelectorAll('.lesson[open]').forEach(replayWork);
     renderInbox(rows);
     var seenIds = store('seen-replies') || [];
     document.querySelectorAll('.mine').forEach(function (box) {
@@ -3322,20 +3323,20 @@ button:focus-visible, a:focus-visible, summary:focus-visible, textarea:focus-vis
     r.innerHTML = '<button type="button" class="ok" data-rate="1">✓ 说出来了</button><button type="button" class="no" data-rate="0">✗ 没说出来</button>';
     li.appendChild(r);
   }, true);
-  document.addEventListener('click', function (ev) {
-    var b = ev.target.closest('.rate button'); if (!b) return;
-    var li = b.closest('li'), say = li.querySelector('[data-say]'), en = say.getAttribute('data-say'), ok = b.getAttribute('data-rate') === '1';
+  function applyRate(li, ok, replay) {
+    var say = li.querySelector('[data-say]'), en = say.getAttribute('data-say');
+    var d = li.querySelector(':scope > details'); if (d) d.open = true;
     var miss = store('miss') || {}, note = document.createElement('div'); note.className = 'rated';
     var lessonEl = li.closest('.lesson'), day = lessonEl ? Number(lessonEl.id.slice(4)) : 0;
     if (ok) {
       li.classList.add('said');
-      if (li.getAttribute('data-miss') && miss[en]) { delete miss[en]; store('miss', miss); }
+      if (!replay && li.getAttribute('data-miss') && miss[en]) { delete miss[en]; store('miss', miss); }
       note.textContent = li.getAttribute('data-retry') ? '这次说出来了！明天开头再确认一次。' : '✓ 说出来了';
     } else {
       li.classList.add('missed');
       var zh = li.querySelector('.zh-q').textContent.replace(/^(上次没说出来：|再来一次：)/, '');
-      miss[en] = { zh: zh, a: say.getAttribute('data-src') || '', d: today }; store('miss', miss);
-      token(false).then(function (t) { if (t && day) return api('/rest/v1/misses', { method: 'POST', token: t, prefer: 'return=minimal', body: { day: day, en: en.slice(0, 300), on_date: today } }); }).catch(function () {});
+      if (!replay) { miss[en] = { zh: zh, a: say.getAttribute('data-src') || '', d: today }; store('miss', miss);
+      token(false).then(function (t) { if (t && day) return api('/rest/v1/misses', { method: 'POST', token: t, prefer: 'return=minimal', body: { day: day, en: en.slice(0, 300), on_date: today } }); }).catch(function () {}); }
       if (li.getAttribute('data-retry')) note.textContent = '没关系，明天开头再练。点喇叭多听两遍。';
       else {
         note.textContent = '没关系。跟着喇叭读两遍，这句会在最后再来一次。';
@@ -3344,13 +3345,55 @@ button:focus-visible, a:focus-visible, summary:focus-visible, textarea:focus-vis
         li.parentNode.appendChild(again);
       }
     }
-    b.parentNode.replaceWith(note);
+    var rb = li.querySelector('.rate'); if (rb) rb.replaceWith(note); else li.appendChild(note);
+  }
+  document.addEventListener('click', function (ev) {
+    var b = ev.target.closest('.rate button'); if (!b) return;
+    var li = b.closest('li'), ok = b.getAttribute('data-rate') === '1';
+    logWork(li, { t: 'r', en: li.querySelector('[data-say]').getAttribute('data-say'), re: li.getAttribute('data-retry') ? 1 : 0, ok: ok ? 1 : 0 });
+    applyRate(li, ok, false);
   });
+  // 练到一半退出再回来 (2026-12-18): what she did inside a step comes back when she reopens the page:
+  // 说出来了 / 没说出来 (with its 再来一次 line), 挑错 picks and finished 拼一拼. Saved per lesson in
+  // 'work-<day>' and replayed in order; replaying never touches 'miss' or the server again.
+  function stepOf(el) { return el.closest('.step'); }
+  function idx(el, sel) { return Array.prototype.indexOf.call(stepOf(el).querySelectorAll(sel), el); }
+  function logWork(el, item) {
+    var l = el.closest('.lesson'), sec = stepOf(el); if (!l || !sec) return;
+    item.s = sec.getAttribute('data-title'); var k = 'work-' + l.id.slice(4), w = store(k) || []; w.push(item); store(k, w);
+  }
+  function applyPick(p) {
+    var q = p.closest('.pickq'); if (q.getAttribute('data-done')) return; q.setAttribute('data-done', '1');
+    p.classList.add(p.getAttribute('data-right') === '1' ? 'right' : 'wrong'); q.querySelector('.pick[data-right="1"]').classList.add('right'); q.querySelector('.why').hidden = false;
+  }
+  function replayWork(lesson) {
+    (store('work-' + lesson.id.slice(4)) || []).forEach(function (it) {
+      var sec = Array.prototype.filter.call(lesson.querySelectorAll('.step'), function (x) { return x.getAttribute('data-title') === it.s; })[0];
+      if (!sec) return;
+      if (it.t === 'r') {
+        var li = Array.prototype.filter.call(sec.querySelectorAll('li'), function (x) {
+          var b = x.querySelector('[data-say]');
+          return b && b.getAttribute('data-say') === it.en && !!x.getAttribute('data-retry') === !!it.re && !x.querySelector('.rated') && ratable(x);
+        })[0];
+        if (li) applyRate(li, !!it.ok, true);
+      } else if (it.t === 'p') {
+        var q = sec.querySelectorAll('.pickq')[it.q], p = q && q.querySelectorAll('.pick')[it.p]; if (p) applyPick(p);
+      } else if (it.t === 'b') {
+        var b = sec.querySelectorAll('.build')[it.q]; if (!b || b.classList.contains('ok')) return;
+        var slot = b.querySelector('.slot'), chips = b.querySelector('.chips');
+        b.getAttribute('data-ans').split(' ').forEach(function (w) {
+          var c = Array.prototype.filter.call(chips.children, function (x) { return x.textContent === w; })[0]; if (c) slot.appendChild(c);
+        });
+        if (chips.children.length) return;
+        b.classList.add('ok'); b.querySelector('.b-msg').textContent = '对了！点喇叭听一遍，跟着读。'; b.querySelector('.b-say').hidden = false;
+      }
+    });
+  }
   // 挑错: pick the right sentence of two; 拼一拼: tap the words in order to build the sentence
   document.addEventListener('click', function (ev) {
     var p = ev.target.closest('.pick');
-    if (p) { var q = p.closest('.pickq'); if (q.getAttribute('data-done')) return; q.setAttribute('data-done', '1');
-      p.classList.add(p.getAttribute('data-right') === '1' ? 'right' : 'wrong'); q.querySelector('.pick[data-right="1"]').classList.add('right'); q.querySelector('.why').hidden = false; return; }
+    if (p) { var q = p.closest('.pickq'); if (q.getAttribute('data-done')) return;
+      logWork(q, { t: 'p', q: idx(q, '.pickq'), p: Array.prototype.indexOf.call(q.querySelectorAll('.pick'), p) }); applyPick(p); return; }
     var b = ev.target.closest('.build'); if (!b) return;
     var slot = b.querySelector('.slot'), chips = b.querySelector('.chips'), msg = b.querySelector('.b-msg');
     function back() { Array.prototype.slice.call(slot.children).forEach(function (c) { chips.appendChild(c); });
@@ -3361,7 +3404,7 @@ button:focus-visible, a:focus-visible, summary:focus-visible, textarea:focus-vis
     (c.parentNode === slot ? chips : slot).appendChild(c); b.classList.remove('bad'); msg.textContent = '';
     if (!chips.children.length) {
       var got = Array.prototype.map.call(slot.children, function (x) { return x.textContent; }).join(' ');
-      if (got === b.getAttribute('data-ans')) { b.classList.add('ok'); msg.textContent = '对了！点喇叭听一遍，跟着读。'; b.querySelector('.b-say').hidden = false; }
+      if (got === b.getAttribute('data-ans')) { b.classList.add('ok'); msg.textContent = '对了！点喇叭听一遍，跟着读。'; b.querySelector('.b-say').hidden = false; logWork(b, { t: 'b', q: idx(b, '.build') }); }
       else { b.classList.add('bad'); msg.textContent = '顺序不对，点「重来」再试一次，或者点词把它放回去。'; }
     }
   });
@@ -3413,6 +3456,8 @@ button:focus-visible, a:focus-visible, summary:focus-visible, textarea:focus-vis
   }
   renderLastFix(store('mine-cache') || []); renderMyList(store('mine-cache') || []); renderOwnReview(store('mine-cache') || []);  // before the steps are counted; fresh data fills them again after loading
   unlocked.forEach(stepper);
+  unlocked.forEach(replayWork);
+  if (first && store('step-' + first.id.slice(4)) > 0 && !isDone(Number(first.id.slice(4)))) setTimeout(function () { try { first.scrollIntoView({ block: 'start' }); } catch (e) {} }, 300);
 })();
 </script>
 </body>
