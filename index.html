@@ -170,6 +170,9 @@ nav a.done span::after { content: " ✓"; color: var(--gum) }
 .build .chips { display: flex; flex-wrap: wrap; gap: 6px } .build .chip { padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line); background: #fff; font: inherit; font-family: var(--f-display); font-size: 17px; color: inherit }
 .build .slot .chip { background: var(--wattle-soft) } .build.ok .slot { border-color: #2f6b5a; border-style: solid; background: #e3f0ea } .build.bad .slot { border-color: var(--bad); border-style: solid }
 .build .b-msg { font-size: 15px; margin-top: 4px } .build .row { margin-top: 6px }
+.fixlist { margin: 10px 0 12px; padding-left: 26px; font-family: var(--f-display); font-size: 17px; line-height: 1.5; color: var(--ink) }
+.fixlist li { margin: 6px 0 }
+textarea.tall { min-height: 230px }
 .wrongline { display: block; font-family: var(--f-display); font-size: 17px; margin-top: 4px; text-decoration: line-through; text-decoration-color: var(--bad) }
 .drill .ans .zh { display: block; width: 100%; font-family: var(--f-body); font-size: 14px; color: var(--muted) }
 .reviewday:not([open]) .unit { border-color: var(--wattle) }
@@ -488,13 +491,13 @@ button:focus-visible, a:focus-visible, summary:focus-visible, textarea:focus-vis
     <section class="block step" data-title="元音再读一遍"><h3>元音再读一遍 <span class="mono">Vowels</span></h3><p class="hint">这周每课一个元音。每句先听，再跟读两遍，元音读足。</p><div class="phrases"><div class="phrase"><div class="en">Is the cake on special?</div><button class="say" type="button" data-say="Is the cake on special?" data-src="audio/b102ebf107e9.mp3" aria-label="朗读"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4V5z" fill="currentColor"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg></button><div class="zh">A：蛋糕在打折吗？</div></div><div class="phrase"><div class="en">I usually ride my bike to work.</div><button class="say" type="button" data-say="I usually ride my bike to work." data-src="audio/0c0fe1adb975.mp3" aria-label="朗读"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4V5z" fill="currentColor"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg></button><div class="zh">I：我平时骑自行车上班。</div></div><div class="phrase"><div class="en">Is there a cancellation fee?</div><button class="say" type="button" data-say="Is there a cancellation fee?" data-src="audio/b2c3b0e4e701.mp3" aria-label="朗读"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4V5z" fill="currentColor"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg></button><div class="zh">E：取消要收费吗？</div></div><div class="phrase"><div class="en">I rode my bike home yesterday.</div><button class="say" type="button" data-say="I rode my bike home yesterday." data-src="audio/4b6df40d672c.mp3" aria-label="朗读"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4V5z" fill="currentColor"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg></button><div class="zh">O：我昨天骑自行车回家。</div></div><div class="phrase"><div class="en">Can I use the self-checkout?</div><button class="say" type="button" data-say="Can I use the self-checkout?" data-src="audio/370926b60952.mp3" aria-label="朗读"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4V5z" fill="currentColor"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg></button><div class="zh">U：我能用自助结账吗？</div></div><div class="phrase"><div class="en">We had grilled fish and garlic bread.</div><button class="say" type="button" data-say="We had grilled fish and garlic bread." data-src="audio/4ff0d4ba1dda.mp3" aria-label="朗读"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4V5z" fill="currentColor"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg></button><div class="zh">A I E O U：我们吃了烤鱼和蒜香面包。</div></div></div></section>
     <section class="block step" data-title="挑错"><h3>挑错 <span class="mono">Which is right?</span></h3>
       <p class="hint">这周的错误再选一次，选完会告诉你为什么。</p><ol class="drill"><li class="pickq"><div class="zh-q">两句里哪一句是对的？</div><div class="opts2"><button class="pick" type="button" data-right="0">Could I have take the rest home?</button><button class="pick" type="button" data-right="1">Could I take the rest home?</button></div><p class="why" hidden>Could I 后面直接跟动作 take，不再加 have。周一小考里你说成了 have take。</p></li><li class="pickq"><div class="zh-q">两句里哪一句是对的？</div><div class="opts2"><button class="pick" type="button" data-right="0">Have bigger one?</button><button class="pick" type="button" data-right="1">Do you have a bigger one?</button></div><p class="why" hidden>英文问句要有主语，也要有 Do：Do you have...?，bigger 前面加 a。</p></li><li class="pickq"><div class="zh-q">两句里哪一句是对的？</div><div class="opts2"><button class="pick" type="button" data-right="0">Last weekend. I went to Coles buy some rice.</button><button class="pick" type="button" data-right="1">Last weekend, I went to Coles to buy some rice.</button></div><p class="why" hidden>时间后面用逗号；去哪儿干什么中间加 to。这两点都提醒过你好几次了。</p></li><li class="pickq"><div class="zh-q">两句里哪一句是对的？</div><div class="opts2"><button class="pick" type="button" data-right="0">What you do Christmas?</button><button class="pick" type="button" data-right="1">Are you doing anything for Christmas?</button></div><p class="why" hidden>问别人打算用 Are you doing...?，for Christmas 的 for 不能丢。</p></li><li class="pickq"><div class="zh-q">两句里哪一句是对的？</div><div class="opts2"><button class="pick" type="button" data-right="0">Thank you, you don&#x27;t need.</button><button class="pick" type="button" data-right="1">Thank you, you shouldn&#x27;t have!</button></div><p class="why" hidden>收礼时「你太客气了」英文固定说 you shouldn&#x27;t have!，不说 you don&#x27;t need。</p></li><li class="pickq"><div class="zh-q">两句里哪一句是对的？</div><div class="opts2"><button class="pick" type="button" data-right="0">I&#x27;m going to Sydney in Christmas.</button><button class="pick" type="button" data-right="1">I&#x27;m going to Sydney for Christmas.</button></div><p class="why" hidden>整个节日用 for 或 at，不用 in。具体那一天才用 on：on Christmas Day。</p></li></ol></section>
-    <section class="block step" data-title="写一写"><h3>写一写 <span class="mono">Write</span></h3>
-      <p class="hint">写四句，全用过去式，讲你这周做的一件事：去超市买东西，或者和同事、邻居聊圣诞。时间后面用逗号，去哪儿干什么中间加 to，买的东西前面不加 to。</p>
-      <textarea id="w-69" placeholder="Write 3 sentences in English…"></textarea>
+    <section class="block step" data-title="改错"><h3>改错 <span class="mono">Fix it</span></h3>
+      <p class="hint">今天不写作文，改错。下面 6 句每句有一处错，都是你以前写错或说错过的。先自己找，不要翻以前的批改。把改对的整句写在下面的框里，一句一行，写完每句大声读两遍。</p><ol class="fixlist"><li>Where is the toilets?</li><li>The waiter asked the BBQ fish was very good.</li><li>We went to a bar and have dinner.</li><li>I asked the salesperson do you have a bigger one.</li><li>I went to the supermarket to bought some shampoo.</li><li>First, I walked to the Sephora.</li></ol>
+      <textarea id="w-69" class="tall" data-nolint placeholder="1. Where…"></textarea>
       <div class="row"><button class="primary submit" type="button" data-day="69" data-for="w-69">提交</button><span class="copied" aria-live="polite"></span></div>
       <button class="ghost copy" type="button" data-for="w-69" hidden>提交不了？复制后发微信</button>
       <div class="mine" data-day="69"></div></section>
-    <section class="block step" data-title="周六晚上口语大考"><div class="task"><span class="mono">周六晚上口语大考 · Speaking test</span><p>大考改到周六（12 月 26 日）晚上，今晚不考。到时候我们通个语音电话，做 15 分钟，内容是这周的超市和圣诞，也会抽查以前没说好的几句，比如 Is there a cancellation fee? 和 Could I take the rest home?。今天先把复习做完，再把「元音再读一遍」的五句各读两遍。Merry Christmas!</p></div>
+    <section class="block step" data-title="周六晚上口语大考"><div class="task"><span class="mono">周六晚上口语大考 · Speaking test</span><p>大考改到周六（12 月 26 日）晚上，今晚不考。到时候我们通个语音电话，做 15 分钟，内容是这周的超市和圣诞，也会抽查以前没说好的几句，比如 Is there a cancellation fee? 和 Could I take the rest home?。今天先把复习和改错做完，再把「元音再读一遍」的五句各读两遍。Merry Christmas!</p></div>
       <button class="donebtn" type="button" data-day="69" aria-pressed="false">今天学完了</button></section>
     <div class="stepnav" hidden><button class="ghost prev" type="button">上一步</button><button class="primary nextstep" type="button">下一步</button></div>
   </div>
@@ -3490,7 +3493,7 @@ button:focus-visible, a:focus-visible, summary:focus-visible, textarea:focus-vis
     [/\bthe\s+(?:sephora|mixue|haidilao|kfc|mcdonald's|starbucks|coles|woolworths|aldi|kmart|ikea|uniqlo|zara)\b(?!\s+(?:store|shop|app|card|website|gift|near|in|on|at|bag)\b)/i, '店名前面不加 the：I went to Sephora、I went to Haidilao。'],
     [/\b(?:buy|bought|some|face|get|got)\s+marks?\b/i, '面膜、口罩是 mask（m-a-s-k）：some face masks。mark 是「记号、分数」。']
   ];
-  function lintWriting(text) {
+  function lintWriting(text, noWatch) {
     var out = [], seen = {};
     function add(msg, q) { if (out.length < 6 && !seen[msg + q]) { seen[msg + q] = 1; out.push({ msg: msg, q: q || '' }); } }
     function around(i, n) {  // the words around position i, never cut in the middle of a word
@@ -3524,7 +3527,7 @@ button:focus-visible, a:focus-visible, summary:focus-visible, textarea:focus-vis
     text.split(/\n+/).forEach(function (line) { line = line.trim(); if (line && !/[.!?。？！]["”')]?$/.test(line)) add('这句结尾少了句号（问句用问号）。', line.split(/\s+/).slice(-3).join(' ')); });
     re = /\ba ([aeio][a-z]+)/gi;   // a account -> an account (u- words and one/once are left alone)
     while ((m = re.exec(text))) { if (/^(one|once)$/i.test(m[1])) continue; add('元音开头的词前面用 an：an ' + m[1] + '。', m[0]); }
-    WATCH.forEach(function (w) { var k = text.match(w[0]); if (k) add(w[1], k[0]); });
+    if (!noWatch) WATCH.forEach(function (w) { var k = text.match(w[0]); if (k) add(w[1], k[0]); });   // noWatch: the fix-the-mistake box
     return out;
   }
   // LINT-END
@@ -3541,7 +3544,7 @@ button:focus-visible, a:focus-visible, summary:focus-visible, textarea:focus-vis
     var text = ta.value.trim();
     if (!text) { msg.textContent = '先写点什么吧'; return; }
     // check first; the same text sent a second time goes through, so a wrong hint never blocks her
-    var issues = lintWriting(text);
+    var issues = lintWriting(text, ta.hasAttribute('data-nolint'));
     if (issues.length && ta.getAttribute('data-linted') !== text) { ta.setAttribute('data-linted', text); showLint(ta, issues); msg.textContent = ''; return; }
     showLint(ta, []);
     btn.disabled = true; btn.textContent = '提交中…'; msg.textContent = '';
